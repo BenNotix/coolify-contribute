@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Js;
 use Livewire\Livewire;
 
@@ -449,4 +450,54 @@ test('named sources are listed read-only and the form keeps managing the default
     $component->call('removeSource');
 
     expect($this->application->secretManagerLinks()->pluck('name')->all())->toBe(['urls']);
+});
+
+test('a 1password source needs a valid environment id', function () {
+    $token = IntegrationToken::query()->create([
+        'team_id' => $this->team->id,
+        'provider' => 'onepassword',
+        'name' => '1Password production',
+        'token' => 'ops_token',
+        'capabilities' => ['secrets'],
+    ]);
+    $this->application->secretManagerLink()->create(['integration_token_id' => $token->id]);
+
+    Livewire::test(SecretManagerLinks::class, ['resource' => $this->application])
+        ->call('saveSettings')
+        ->assertHasErrors(['settings.environment_id' => 'required'])
+        ->set('settings', ['environment_id' => 'Production'])
+        ->call('saveSettings')
+        ->assertHasErrors(['settings.environment_id' => 'regex'])
+        ->set('settings', ['environment_id' => 'blgexucrwfr2dtsxe2q4uu7dp4'])
+        ->call('saveSettings')
+        ->assertHasNoErrors()
+        ->assertDispatched('success');
+
+    expect($this->application->secretManagerLink()->firstOrFail()->settings)
+        ->toBe(['environment_id' => 'blgexucrwfr2dtsxe2q4uu7dp4']);
+});
+
+test('browse keys lists the secret names of a 1password environment', function () {
+    Process::fake([
+        '*environment*secret*list*' => Process::result(json_encode([
+            ['name' => 'STRIPE_KEY', 'value' => 'sk_live_value', 'concealed' => true],
+            ['name' => 'API_URL', 'value' => 'https://api.example.com', 'concealed' => false],
+        ])),
+    ]);
+    $token = IntegrationToken::query()->create([
+        'team_id' => $this->team->id,
+        'provider' => 'onepassword',
+        'name' => '1Password production',
+        'token' => 'ops_token',
+        'capabilities' => ['secrets'],
+    ]);
+    $this->application->secretManagerLink()->create([
+        'integration_token_id' => $token->id,
+        'settings' => ['environment_id' => 'blgexucrwfr2dtsxe2q4uu7dp4'],
+    ]);
+
+    Livewire::test(SecretManagerLinks::class, ['resource' => $this->application])
+        ->call('loadKeys')
+        ->assertSet('keys', ['API_URL', 'STRIPE_KEY'])
+        ->assertDontSee('sk_live_value');
 });

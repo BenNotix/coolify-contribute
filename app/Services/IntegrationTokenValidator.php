@@ -20,6 +20,7 @@ class IntegrationTokenValidator
                 $token,
                 IntegrationToken::requestTimeout($metadata),
             ))->validate(),
+            'onepassword' => (new OnePasswordService($token))->validate(),
             'vault' => (new VaultService(
                 (string) data_get($metadata, 'base_url'),
                 $token,
@@ -36,6 +37,7 @@ class IntegrationTokenValidator
             'cloudflare' => 'The token could not access the selected Cloudflare capabilities. Check its permissions and zone resources.',
             'doppler' => 'The Doppler token could not be verified. Check the token and its access.',
             'infisical' => 'Infisical login failed. Check the base URL, the client ID, and the client secret.',
+            'onepassword' => 'The 1Password service account token could not be verified. Check the token.',
             'vault' => 'The Vault token could not be verified. Check the base URL, the namespace, and the token.',
             default => 'The token could not be verified.',
         };

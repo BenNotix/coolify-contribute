@@ -31,6 +31,7 @@ use App\Traits\HasSecretManager;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 
 uses(RefreshDatabase::class);
 
@@ -187,6 +188,20 @@ test('a vault link uses the base url and namespace from the token metadata', fun
     expect($link->fetchSecrets())->toBe(['KEY' => 'value']);
 
     Http::assertSent(fn ($request) => $request->hasHeader('X-Vault-Namespace', 'team-a'));
+});
+
+test('a 1password link reads the environment of its settings with the stored token', function () {
+    Process::fake([
+        '*environment*secret*list*' => Process::result(json_encode([['name' => 'KEY', 'value' => 'value', 'concealed' => true]])),
+    ]);
+
+    $link = createSecretManagerLink('onepassword', ['environment_id' => 'blgexucrwfr2dtsxe2q4uu7dp4']);
+
+    expect($link->fetchSecrets())->toBe(['KEY' => 'value'])
+        ->and($link->sourceSummary())->toBe('blgexucrwfr2dtsxe2q4uu7dp4');
+
+    Process::assertRan(fn ($process) => in_array('blgexucrwfr2dtsxe2q4uu7dp4', $process->command, true)
+        && $process->environment['OP_SERVICE_ACCOUNT_TOKEN'] === 'the-secret-token');
 });
 
 test('an infisical link uses the request timeout from the token metadata', function () {

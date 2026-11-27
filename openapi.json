@@ -15667,7 +15667,7 @@
                     "Integration Tokens"
                 ],
                 "summary": "List Integration Tokens",
-                "description": "List the integration tokens (Cloudflare, Doppler, Infisical, Vault) of the team. Requires admin or owner.",
+                "description": "List the integration tokens (Cloudflare, Doppler, Infisical, 1Password, Vault) of the team. Requires admin or owner.",
                 "operationId": "list-integration-tokens",
                 "responses": {
                     "200": {
@@ -15701,7 +15701,7 @@
                     "Integration Tokens"
                 ],
                 "summary": "Create Integration Token",
-                "description": "Create and validate a Cloudflare, Doppler, Infisical, or Vault integration token. A Cloudflare token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.",
+                "description": "Create and validate a Cloudflare, Doppler, Infisical, 1Password, or Vault integration token. A Cloudflare token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.",
                 "operationId": "create-secret-manager-integration-token",
                 "requestBody": {
                     "required": true,
@@ -15720,6 +15720,7 @@
                                             "cloudflare",
                                             "doppler",
                                             "infisical",
+                                            "onepassword",
                                             "vault"
                                         ]
                                     },
@@ -20080,7 +20081,7 @@
                                         "type": "string"
                                     },
                                     "settings": {
-                                        "description": "Doppler service account: project, config. Infisical: project_id, environment, secret_path. Vault: mount, path.",
+                                        "description": "Doppler service account: project, config. Infisical: project_id, environment, secret_path. 1Password: environment_id. Vault: mount, path.",
                                         "type": "object"
                                     }
                                 },
@@ -31545,6 +31546,7 @@
                             "cloudflare",
                             "doppler",
                             "infisical",
+                            "onepassword",
                             "vault"
                         ]
                     },
@@ -31850,12 +31852,13 @@
                         "enum": [
                             "doppler",
                             "infisical",
+                            "onepassword",
                             "vault",
                             null
                         ]
                     },
                     "settings": {
-                        "description": "Doppler: project, config. Infisical: project_id, environment, secret_path. Vault: mount, path.",
+                        "description": "Doppler: project, config. Infisical: project_id, environment, secret_path. 1Password: environment_id. Vault: mount, path.",
                         "type": [
                             "object",
                             "null"

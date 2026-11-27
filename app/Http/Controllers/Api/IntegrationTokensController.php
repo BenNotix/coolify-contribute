@@ -22,7 +22,7 @@ use RuntimeException;
     properties: [
         new OA\Property(property: 'uuid', type: 'string'),
         new OA\Property(property: 'name', type: 'string'),
-        new OA\Property(property: 'provider', type: 'string', enum: ['cloudflare', 'doppler', 'infisical', 'vault']),
+        new OA\Property(property: 'provider', type: 'string', enum: ['cloudflare', 'doppler', 'infisical', 'onepassword', 'vault']),
         new OA\Property(property: 'capabilities', type: 'array', items: new OA\Items(type: 'string', enum: ['dns', 'tunnel', 'secrets'])),
         new OA\Property(property: 'automatic_dns', type: 'boolean', description: 'Cloudflare only. Create DNS records when a domain is added.'),
         new OA\Property(property: 'proxied_dns', type: 'boolean', description: 'Cloudflare only. Create new records proxied (orange cloud).'),
@@ -36,7 +36,7 @@ class IntegrationTokensController extends Controller
 {
     #[OA\Get(
         summary: 'List Integration Tokens',
-        description: 'List the integration tokens (Cloudflare, Doppler, Infisical, Vault) of the team. Requires admin or owner.',
+        description: 'List the integration tokens (Cloudflare, Doppler, Infisical, 1Password, Vault) of the team. Requires admin or owner.',
         path: '/security/integration-tokens',
         operationId: 'list-integration-tokens',
         security: [['bearerAuth' => []]],
@@ -92,7 +92,7 @@ class IntegrationTokensController extends Controller
 
     #[OA\Post(
         summary: 'Create Integration Token',
-        description: 'Create and validate a Cloudflare, Doppler, Infisical, or Vault integration token. A Cloudflare token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.',
+        description: 'Create and validate a Cloudflare, Doppler, Infisical, 1Password, or Vault integration token. A Cloudflare token also gets its DNS zones; it is not stored when the zones cannot be read. Requires admin or owner.',
         path: '/security/integration-tokens',
         operationId: 'create-secret-manager-integration-token',
         security: [['bearerAuth' => []]],
@@ -102,7 +102,7 @@ class IntegrationTokensController extends Controller
             content: new OA\JsonContent(
                 required: ['provider', 'name', 'token'],
                 properties: [
-                    new OA\Property(property: 'provider', type: 'string', enum: ['cloudflare', 'doppler', 'infisical', 'vault']),
+                    new OA\Property(property: 'provider', type: 'string', enum: ['cloudflare', 'doppler', 'infisical', 'onepassword', 'vault']),
                     new OA\Property(property: 'name', type: 'string'),
                     new OA\Property(property: 'token', type: 'string'),
                     new OA\Property(property: 'capabilities', type: 'array', items: new OA\Items(type: 'string', enum: ['dns', 'tunnel', 'secrets']), description: 'Cloudflare: dns, tunnel (tunnel needs dns). Default: dns. Secret managers: secrets.'),

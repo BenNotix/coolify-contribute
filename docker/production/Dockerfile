@@ -4,6 +4,8 @@ ARG BASE_IMAGE=docker.io/serversideup/php:8.4-fpm-nginx-alpine-v5.1.5@sha256:d5f
 ARG DISTRO=alpine-3.24
 # https://github.com/cloudflare/cloudflared/releases
 ARG CLOUDFLARED_VERSION=2026.11.1
+# https://app-updates.agilebits.com/product_history/CLI2
+ARG ONEPASSWORD_CLI_VERSION=2.42.0
 # https://www.postgresql.org/support/versioning/
 # Note: We are using version 18 of the postgres client (while still using postgres 15 for the postgres server) as version 15 has been removed from Alpine 3.23+ https://pkgs.alpinelinux.org/packages?name=postgresql*-client&branch=v3.23&repo=&arch=x86_64&origin=&flagged=&maintainer=
 ARG POSTGRES_VERSION=18
@@ -59,6 +61,9 @@ RUN --mount=type=cache,target=/tmp/cache \
 USER www-data
 
 FROM node:${NODE_VERSION}-alpine3.24 AS nodejs
+
+# 1Password CLI, a static binary that reads 1Password Environments for the secret manager integration
+FROM docker.io/1password/op:${ONEPASSWORD_CLI_VERSION} AS onepassword-cli
 
 # =================================================================
 # Stage 2: Frontend assets compilation
@@ -166,6 +171,8 @@ RUN mkdir -p /usr/local/bin && \
     curl -sSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-arm64" -o /usr/local/bin/cloudflared; \
     fi && \
     chmod +x /usr/local/bin/cloudflared
+
+COPY --from=onepassword-cli /usr/local/bin/op /usr/local/bin/op
 
 # Configure PHP
 COPY docker/production/etc/php/conf.d/zzz-custom-php.ini /usr/local/etc/php/conf.d/zzz-custom-php.ini

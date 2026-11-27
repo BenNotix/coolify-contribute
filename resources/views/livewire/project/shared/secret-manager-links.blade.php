@@ -8,7 +8,7 @@
         @if (! $link && $availableTokens->isEmpty())
             @can('viewAny', \App\Models\IntegrationToken::class)
                 <x-empty title="No secret manager tokens"
-                    description="Add a Doppler, Infisical, or HashiCorp Vault token first."
+                    description="Add a Doppler, Infisical, 1Password, or HashiCorp Vault token first."
                     icon-name="keys" size="sm">
                     <x-slot:actions>
                         <a class="button" href="{{ route('security.integration-tokens') }}" {{ wireNavigate() }}>
@@ -63,6 +63,11 @@
                                 <x-forms.input id="settings.secret_path" label="Secret path" placeholder="/"
                                     canGate="useTeamCredentials" :canResource="$resource" wire:blur="saveSettings" />
                             </div>
+                        @elseif ($selectedToken?->provider === 'onepassword')
+                            <x-forms.input required id="settings.environment_id" label="Environment ID"
+                                placeholder="blgexucrwfr2dtsxe2q4uu7dp4"
+                                helper="In the 1Password app, open the Environment, then Manage environment > Copy environment ID."
+                                canGate="useTeamCredentials" :canResource="$resource" wire:blur="saveSettings" />
                         @elseif ($selectedToken?->provider === 'vault')
                             <div class="grid gap-4 lg:grid-cols-2">
                                 <x-forms.input required id="settings.mount" label="KV v2 mount" placeholder="secret"

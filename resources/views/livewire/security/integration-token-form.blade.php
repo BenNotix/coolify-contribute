@@ -4,6 +4,7 @@
             ['value' => 'cloudflare', 'label' => 'Cloudflare'],
             ['value' => 'doppler', 'label' => 'Doppler'],
             ['value' => 'infisical', 'label' => 'Infisical'],
+            ['value' => 'onepassword', 'label' => '1Password'],
             ['value' => 'vault', 'label' => 'HashiCorp Vault'],
         ]" />
 
@@ -25,8 +26,8 @@
                 <x-forms.input required id="name" label="Token name"
                     placeholder="{{ $provider === 'cloudflare' ? 'Production DNS' : 'Production secrets' }}" />
                 <x-forms.input required type="password" id="token"
-                    label="{{ $provider === 'vault' ? 'Vault token' : 'API token' }}"
-                    placeholder="Paste the provider token" />
+                    label="{{ match ($provider) { 'vault' => 'Vault token', 'onepassword' => 'Service account token', default => 'API token' } }}"
+                    placeholder="{{ $provider === 'onepassword' ? 'ops_...' : 'Paste the provider token' }}" />
             </div>
         @endif
 
@@ -117,6 +118,18 @@
                     ID above and the client secret in the secret field.</p>
                 <a href="https://app.infisical.com?ref=coolify.io" target="_blank" rel="noopener noreferrer" class="button mt-2">
                     Open Infisical Cloud
+                    <x-external-link />
+                </a>
+            </div>
+        @elseif ($provider === 'onepassword')
+            <div class="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-[11px] leading-5 text-neutral-600 dark:border-white/[0.08] dark:bg-white/[0.025] dark:text-fg-dim">
+                <div class="font-medium text-black dark:text-fg">1Password service account</div>
+                <p>Create a <span class="font-medium">service account</span> with read access to the 1Password
+                    Environments that Coolify should use. You choose the Environments when you create the service
+                    account and cannot change them later.</p>
+                <a href="https://start.1password.com/developer-tools/infrastructure-secrets/serviceaccount/?ref=coolify.io"
+                    target="_blank" rel="noopener noreferrer" class="button mt-2">
+                    Create service account at 1Password
                     <x-external-link />
                 </a>
             </div>

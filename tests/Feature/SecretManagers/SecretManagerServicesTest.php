@@ -2,8 +2,10 @@
 
 use App\Services\DopplerService;
 use App\Services\InfisicalService;
+use App\Services\OnePasswordService;
 use App\Services\VaultService;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Validation\ValidationException;
 
 describe('DopplerService', function () {
@@ -281,4 +283,80 @@ describe('VaultService', function () {
 
         expect((new VaultService('https://example.com:8200/vault', 'hvs.token'))->validate())->toBeTrue();
     });
+});
+
+describe('OnePasswordService', function () {
+    test('reads the secrets of an environment with the token in the process environment', function () {
+        Process::fake([
+            '*environment*secret*list*' => Process::result(json_encode([
+                ['name' => 'DB_PASSWORD', 'value' => 's3cret', 'concealed' => true],
+                ['name' => 'API_URL', 'value' => 'https://api.example.com', 'concealed' => false],
+            ])),
+        ]);
+
+        $secrets = (new OnePasswordService('ops_test-token'))->fetchSecrets('blgexucrwfr2dtsxe2q4uu7dp4');
+
+        expect($secrets)->toBe([
+            'DB_PASSWORD' => 's3cret',
+            'API_URL' => 'https://api.example.com',
+        ]);
+
+        Process::assertRan(function ($process) {
+            return $process->command === ['op', '--cache=false', 'environment', 'secret', 'list', 'blgexucrwfr2dtsxe2q4uu7dp4', '--reveal', '--format', 'json']
+                && $process->environment['OP_SERVICE_ACCOUNT_TOKEN'] === 'ops_test-token'
+                && $process->environment['OP_CONNECT_HOST'] === false
+                && $process->environment['OP_CONNECT_TOKEN'] === false
+                && substr(sprintf('%o', fileperms($process->environment['OP_CONFIG_DIR'])), -4) === '0700';
+        });
+    });
+
+    test('rejects an environment id that is not a 1password id without running the cli', function (string $environmentId) {
+        Process::fake();
+
+        expect(fn () => (new OnePasswordService('ops_test-token'))->fetchSecrets($environmentId))
+            ->toThrow(RuntimeException::class, 'the Environment ID must be 26 lowercase letters and numbers');
+
+        Process::assertNothingRan();
+    })->with([
+        'a flag' => '--help',
+        'a name' => 'Production',
+        'too short' => 'blgexucrwfr2dtsxe2q4uu7dp',
+    ]);
+
+    test('reports the cli error without the log prefix', function () {
+        Process::fake([
+            '*environment*secret*list*' => Process::result(
+                errorOutput: "Using configuration at non-standard location \"/tmp/op\"\n[ERROR] 2026/11/27 13:36:04 failed to session.DecodeSACredentials: invalid credentials provided\n",
+                exitCode: 8,
+            ),
+        ]);
+
+        expect(fn () => (new OnePasswordService('ops_bad'))->fetchSecrets('blgexucrwfr2dtsxe2q4uu7dp4'))
+            ->toThrow(RuntimeException::class, '1Password error: failed to session.DecodeSACredentials: invalid credentials provided');
+    });
+
+    test('reports a missing cli', function () {
+        Process::fake(['*' => Process::result(exitCode: 127)]);
+
+        expect(fn () => (new OnePasswordService('ops_test-token'))->fetchSecrets('blgexucrwfr2dtsxe2q4uu7dp4'))
+            ->toThrow(RuntimeException::class, 'the 1Password CLI (op) is not installed in the Coolify container');
+    });
+
+    test('rejects output that is not a list of secrets', function () {
+        Process::fake(['*' => Process::result('not json')]);
+
+        expect(fn () => (new OnePasswordService('ops_test-token'))->fetchSecrets('blgexucrwfr2dtsxe2q4uu7dp4'))
+            ->toThrow(RuntimeException::class, 'the CLI returned an unexpected response');
+    });
+
+    test('validates the token with the rate limit command', function (int $exitCode, bool $valid) {
+        Process::fake(['*service-account*ratelimit*' => Process::result(exitCode: $exitCode)]);
+
+        expect((new OnePasswordService('ops_test-token'))->validate())->toBe($valid);
+
+        Process::assertRan(fn ($process) => $process->command === ['op', '--cache=false', 'service-account', 'ratelimit', '--format', 'json']);
+    })->with([
+        'accepted' => [0, true],
+        'rejected' => [8, false],
+    ]);
 });

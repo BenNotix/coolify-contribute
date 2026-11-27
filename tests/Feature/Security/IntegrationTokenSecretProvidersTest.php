@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -181,5 +182,50 @@ test('the dns capability is rejected for secret manager providers', function () 
         ->call('addToken')
         ->assertHasErrors(['capabilities.0']);
 
+    $this->assertDatabaseCount('integration_tokens', 0);
+});
+
+test('a 1password service account token is validated with the cli before it is saved', function () {
+    Process::fake(['*service-account*ratelimit*' => Process::result('[]')]);
+
+    Livewire::test(IntegrationTokenForm::class)
+        ->set('provider', 'onepassword')
+        ->set('name', '1Password production')
+        ->set('token', 'ops_token')
+        ->call('addToken')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('integration_tokens', [
+        'team_id' => $this->team->id,
+        'provider' => 'onepassword',
+        'name' => '1Password production',
+    ]);
+    expect(IntegrationToken::query()->where('provider', 'onepassword')->firstOrFail()->capabilities)->toBe(['secrets']);
+});
+
+test('a rejected 1password token is not saved', function () {
+    Process::fake(['*' => Process::result(errorOutput: '[ERROR] invalid credentials provided', exitCode: 8)]);
+
+    Livewire::test(IntegrationTokenForm::class)
+        ->set('provider', 'onepassword')
+        ->set('name', '1Password')
+        ->set('token', 'ops_bad')
+        ->call('addToken')
+        ->assertDispatched('error');
+
+    $this->assertDatabaseCount('integration_tokens', 0);
+});
+
+test('1password only accepts service account tokens', function () {
+    Process::fake();
+
+    Livewire::test(IntegrationTokenForm::class)
+        ->set('provider', 'onepassword')
+        ->set('name', '1Password')
+        ->set('token', 'dp.st.token')
+        ->call('addToken')
+        ->assertHasErrors(['token' => 'regex']);
+
+    Process::assertNothingRan();
     $this->assertDatabaseCount('integration_tokens', 0);
 });

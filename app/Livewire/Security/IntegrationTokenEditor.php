@@ -77,6 +77,10 @@ class IntegrationTokenEditor extends Component
         return [
             'capabilities.required' => 'Select at least one capability.',
             'capabilities.min' => 'Select at least one capability.',
+            'newToken.regex' => match ($this->integrationToken->provider) {
+                'onepassword' => 'Use a 1Password service account token (ops_*).',
+                default => 'Use a Doppler service token (dp.st.*) or service account token (dp.sa.*).',
+            },
         ];
     }
 

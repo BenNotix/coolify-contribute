@@ -47,6 +47,8 @@ class CreateIntegrationToken
             $rules['metadata.base_url'] = ['required', 'url:http,https'];
             $rules['metadata.client_id'] = ['required', 'string'];
             $rules['metadata.timeout'] = ['nullable', 'integer', 'min:1', 'max:300'];
+        } elseif ($provider === 'onepassword') {
+            $rules['token'][] = 'regex:/^ops_/';
         } elseif ($provider === 'vault') {
             $rules['metadata.base_url'] = ['required', 'url:http,https'];
             $rules['metadata.namespace'] = ['nullable', 'string'];

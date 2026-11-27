@@ -5,7 +5,7 @@
             <x-forms.input readonly label="Provider" value="{{ $integrationToken->providerName() }}" />
             <div class="lg:col-span-2">
                 <x-forms.input type="password" id="newToken"
-                    label="{{ $integrationToken->provider === 'infisical' ? 'New client secret' : 'New API token' }}"
+                    label="{{ match ($integrationToken->provider) { 'infisical' => 'New client secret', 'onepassword' => 'New service account token', default => 'New API token' } }}"
                     placeholder="Leave blank to keep the current token"
                     helper="{{ match ($integrationToken->provider) {
                         'infisical' => 'Paste a replacement client secret to rotate this credential. Required when you change the base URL or the client ID.',

@@ -4,6 +4,7 @@ namespace App\Services\SecretManagers;
 
 use App\Models\IntegrationToken;
 use App\Models\SecretManagerLink;
+use App\Services\OnePasswordService;
 use App\Support\RemoteSecretReferences;
 use App\Support\ValidationPatterns;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -64,6 +65,9 @@ class ResourceSecretManager
                 'settings.project_id' => ['required', 'string'],
                 'settings.environment' => ['required', 'string'],
                 'settings.secret_path' => ['nullable', 'string'],
+            ],
+            'onepassword' => [
+                'settings.environment_id' => ['required', 'string', 'regex:'.OnePasswordService::ENVIRONMENT_ID_PATTERN],
             ],
             'vault' => [
                 'settings.mount' => ['required', 'string'],

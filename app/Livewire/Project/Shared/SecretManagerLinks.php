@@ -86,6 +86,13 @@ class SecretManagerLinks extends Component
         return $rules;
     }
 
+    protected function messages(): array
+    {
+        return [
+            'settings.environment_id.regex' => 'The Environment ID is 26 lowercase letters and numbers.',
+        ];
+    }
+
     /**
      * Auto-save when a token is selected in the dropdown. Existing {{vault.*}}
      * references are intentionally NOT re-checked — missing keys surface at

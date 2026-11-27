@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\DopplerService;
 use App\Services\InfisicalService;
+use App\Services\OnePasswordService;
 use App\Services\VaultService;
 use App\Support\RemoteSecretReferences;
 use App\Support\ValidationPatterns;
@@ -83,6 +84,9 @@ class SecretManagerLink extends BaseModel
                 (string) data_get($settings, 'environment'),
                 (string) data_get($settings, 'secret_path', '/'),
             ),
+            'onepassword' => (new OnePasswordService($token->token))->fetchSecrets(
+                (string) data_get($settings, 'environment_id'),
+            ),
             'vault' => (new VaultService(
                 (string) data_get($metadata, 'base_url'),
                 $token->token,
@@ -147,6 +151,7 @@ class SecretManagerLink extends BaseModel
                 data_get($settings, 'config'),
             ])), '/') ?: 'token scope',
             'infisical' => data_get($settings, 'project_id').'/'.data_get($settings, 'environment').data_get($settings, 'secret_path', '/'),
+            'onepassword' => (string) data_get($settings, 'environment_id'),
             'vault' => data_get($settings, 'mount', 'secret').'/'.data_get($settings, 'path'),
             default => '',
         };

@@ -72,7 +72,9 @@ class IntegrationTokenForm extends Component
         return [
             'capabilities.required' => 'Select at least one capability.',
             'capabilities.min' => 'Select at least one capability.',
-            'token.regex' => 'Use a Doppler service token (dp.st.*) or service account token (dp.sa.*).',
+            'token.regex' => $this->provider === 'onepassword'
+                ? 'Use a 1Password service account token (ops_*).'
+                : 'Use a Doppler service token (dp.st.*) or service account token (dp.sa.*).',
         ];
     }
 

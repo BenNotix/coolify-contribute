@@ -70,7 +70,7 @@ When you add a model or a setting to the transfer, add it to this file too.
 | ✅ | S3 storage | the dev MinIO service (the VM must reach it), used by a database backup and a volume backup |
 | ➕ | SFTP, FTPS, or WebDAV storage | a storage of another type (`type` column), used by a backup; an SFTP storage that logs in with a private key (`private_key_id`), with a saved host key (`sftp_host_key`) |
 | ✅ | Cloudflare integration token | for DNS zones and the tunnel |
-| ✅ | Secret manager token | Infisical, Doppler, or Vault |
+| ✅ | Secret manager token | Infisical, Doppler, 1Password, or Vault |
 | ⚠️ | Cloud provider token | only with a real cloud server |
 
 ## 5. Projects and environments
